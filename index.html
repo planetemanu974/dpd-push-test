@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Test Push OneSignal</title>
 
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/dpd-push-test/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/dpd-push-test/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="TestPush">
@@ -48,10 +48,17 @@
 
   OneSignalDeferred.push(async function (OneSignal) {
     try {
-      await OneSignal.init({ appId: window.ONESIGNAL_APP_ID });
+      await OneSignal.init({
+        appId: window.ONESIGNAL_APP_ID,
+        serviceWorkerPath: 'dpd-push-test/OneSignalSDKWorker.js',
+        serviceWorkerParam: { scope: '/dpd-push-test/' },
+      });
       statusEl.textContent = '';
       log('SDK OneSignal initialise.');
-      log('Mode autonome (standalone) : ' + (window.matchMedia('(display-mode: standalone)').matches ? 'OUI' : 'NON'));
+      const standaloneMatchMedia = window.matchMedia('(display-mode: standalone)').matches;
+      const standaloneIOS = window.navigator.standalone === true;
+      log('Mode autonome (matchMedia) : ' + (standaloneMatchMedia ? 'OUI' : 'NON'));
+      log('Mode autonome (navigator.standalone, iOS) : ' + (typeof window.navigator.standalone === 'undefined' ? 'non supporte par ce navigateur' : (standaloneIOS ? 'OUI' : 'NON')));
       log('Permission navigateur : ' + Notification.permission);
 
       const refreshSubState = () => {
