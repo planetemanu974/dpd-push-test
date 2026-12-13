@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Test Push OneSignal</title>
+
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="TestPush">
+<meta name="theme-color" content="#1e6fd9">
+
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; background:#0f1620; color:#eef3f8; margin:0; padding:24px 16px; }
+  h1 { font-size: 1.3rem; }
+  p { line-height:1.5; color:#b9c4cf; }
+  button { width:100%; padding:16px; font-size:1.05rem; border:none; border-radius:10px; background:#1e6fd9; color:white; margin-top:16px; }
+  button:disabled { background:#44566b; }
+  #status { margin-top:24px; padding:14px; border-radius:10px; background:#17202b; font-size:0.9rem; white-space:pre-wrap; word-break:break-all; }
+  .ok { color:#5fd98a; }
+  .bad { color:#ff8a7a; }
+</style>
+</head>
+<body>
+
+<h1>Test Push OneSignal</h1>
+<p>Page de test isolée, indépendante de DispoPasDispo. Objectif unique : vérifier qu'une vraie notification arrive sur cet iPhone, app fermée.</p>
+
+<button id="btn-subscribe">S'abonner aux notifications</button>
+
+<div id="status">En attente...</div>
+
+<script>window.ONESIGNAL_APP_ID = "14c3d4a0-2e3d-40ad-8ba1-435680b2b349";</script>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  const statusEl = document.getElementById('status');
+  const btn = document.getElementById('btn-subscribe');
+
+  function log(msg, cls) {
+    const line = document.createElement('div');
+    line.textContent = msg;
+    if (cls) line.className = cls;
+    statusEl.appendChild(line);
+  }
+
+  OneSignalDeferred.push(async function (OneSignal) {
+    try {
+      await OneSignal.init({ appId: window.ONESIGNAL_APP_ID });
+      statusEl.textContent = '';
+      log('SDK OneSignal initialise.');
+      log('Mode autonome (standalone) : ' + (window.matchMedia('(display-mode: standalone)').matches ? 'OUI' : 'NON'));
+      log('Permission navigateur : ' + Notification.permission);
+
+      const refreshSubState = () => {
+        const sub = OneSignal.User.PushSubscription;
+        log('Abonne (optedIn) : ' + sub.optedIn, sub.optedIn ? 'ok' : 'bad');
+        if (sub.id) log('ID abonnement OneSignal : ' + sub.id);
+      };
+      refreshSubState();
+
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          await OneSignal.Notifications.requestPermission();
+          refreshSubState();
+          log('Demande envoyee. Si acceptee, va dans le dashboard OneSignal -> Audience -> Subscriptions pour envoyer un message de test a cet appareil.', 'ok');
+        } catch (e) {
+          log('Erreur demande permission : ' + e, 'bad');
+        }
+        btn.disabled = false;
+      });
+    } catch (e) {
+      statusEl.textContent = 'Erreur init OneSignal : ' + e;
+      statusEl.className = 'bad';
+    }
+  });
+</script>
+</body>
+</html>
