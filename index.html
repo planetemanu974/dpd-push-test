@@ -26,6 +26,7 @@
 <body>
 
 <h1>Test Push OneSignal</h1>
+<p style="font-weight:bold; color:#ffd166;">Version page : v4-2026-12-13-1806</p>
 <p>Page de test isolée, indépendante de DispoPasDispo. Objectif unique : vérifier qu'une vraie notification arrive sur cet iPhone, app fermée.</p>
 
 <button id="btn-subscribe">S'abonner aux notifications</button>
@@ -46,6 +47,10 @@
     statusEl.appendChild(line);
   }
 
+  window.addEventListener('error', (e) => log('Erreur JS non interceptee : ' + (e.message || e), 'bad'));
+  window.addEventListener('unhandledrejection', (e) => log('Promesse rejetee non interceptee : ' + (e.reason && e.reason.message ? e.reason.message : e.reason), 'bad'));
+  statusEl.textContent = '';
+
   OneSignalDeferred.push(async function (OneSignal) {
     try {
       await OneSignal.init({
@@ -53,7 +58,6 @@
         serviceWorkerPath: 'dpd-push-test/OneSignalSDKWorker.js',
         serviceWorkerParam: { scope: '/dpd-push-test/' },
       });
-      statusEl.textContent = '';
       log('SDK OneSignal initialise.');
       const standaloneMatchMedia = window.matchMedia('(display-mode: standalone)').matches;
       const standaloneIOS = window.navigator.standalone === true;
@@ -99,8 +103,7 @@
         btn.disabled = false;
       });
     } catch (e) {
-      statusEl.textContent = 'Erreur init OneSignal : ' + e;
-      statusEl.className = 'bad';
+      log('Erreur init OneSignal : ' + e, 'bad');
     }
   });
 </script>
