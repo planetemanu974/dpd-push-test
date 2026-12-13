@@ -26,7 +26,7 @@
 <body>
 
 <h1>Test Push OneSignal</h1>
-<p style="font-weight:bold; color:#ffd166;">Version page : v5-2026-12-13-1822</p>
+<p style="font-weight:bold; color:#ffd166;">Version page : v6-2026-12-13-1915</p>
 <p>Page de test isolée, indépendante de DispoPasDispo. Objectif unique : vérifier qu'une vraie notification arrive sur cet iPhone, app fermée.</p>
 
 <button id="btn-subscribe">S'abonner aux notifications</button>
@@ -105,10 +105,18 @@
       btn.addEventListener('click', async () => {
         btn.disabled = true;
         try {
+          // Bug trouve dans la doc officielle (Web SDK reference) : requestPermission()
+          // ne fait QUE demander la permission navigateur. Il ne cree PAS l'abonnement
+          // (le token push) cote serveur OneSignal. C'est optIn() qui le fait reellement.
+          // Le code precedent n'appelait jamais optIn() : d'ou "optedIn: true" (permission
+          // obtenue) sans jamais de vrai Subscription ID ni de token.
           await OneSignal.Notifications.requestPermission();
+          log('Permission demandee, resultat : ' + Notification.permission);
+          await OneSignal.User.PushSubscription.optIn();
+          log('optIn() appele.', 'ok');
           await refreshSubState('immediate, apres clic');
           setTimeout(() => refreshSubState('apres 3 secondes, apres clic'), 3000);
-          log('Demande envoyee. Si acceptee, va dans le dashboard OneSignal -> Audience -> Subscriptions pour envoyer un message de test a cet appareil.', 'ok');
+          log('Si un Subscription ID apparait ci-dessus, va dans le dashboard OneSignal -> Audience -> Subscriptions pour envoyer un message de test a cet appareil.', 'ok');
         } catch (e) {
           log('Erreur demande permission : ' + e, 'bad');
         }
