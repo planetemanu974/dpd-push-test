@@ -61,18 +61,37 @@
       log('Mode autonome (navigator.standalone, iOS) : ' + (typeof window.navigator.standalone === 'undefined' ? 'non supporte par ce navigateur' : (standaloneIOS ? 'OUI' : 'NON')));
       log('Permission navigateur : ' + Notification.permission);
 
-      const refreshSubState = () => {
+      const refreshSubState = async () => {
         const sub = OneSignal.User.PushSubscription;
         log('Abonne (optedIn) : ' + sub.optedIn, sub.optedIn ? 'ok' : 'bad');
-        if (sub.id) log('ID abonnement OneSignal : ' + sub.id);
+        log('Subscription ID OneSignal : ' + (sub.id || '(absent)'), sub.id ? 'ok' : 'bad');
+        log('Token push (brut) : ' + (sub.token ? sub.token.slice(0, 40) + '...' : '(absent)'), sub.token ? 'ok' : 'bad');
+        try {
+          const onesignalId = OneSignal.User.onesignalId;
+          log('onesignalId (compte) : ' + (onesignalId || '(absent)'), onesignalId ? 'ok' : 'bad');
+        } catch (e) { log('Erreur lecture onesignalId : ' + e, 'bad'); }
+
+        try {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          if (regs.length === 0) log('Aucun Service Worker enregistre.', 'bad');
+          for (const r of regs) {
+            log('SW enregistre - scope: ' + r.scope + ' / actif: ' + (r.active ? r.active.scriptURL : 'non'));
+          }
+        } catch (e) { log('Erreur lecture Service Worker : ' + e, 'bad'); }
+
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          const pm = await reg.pushManager.getSubscription();
+          log('PushManager endpoint (natif navigateur) : ' + (pm ? pm.endpoint.slice(0, 60) + '...' : '(aucun)'), pm ? 'ok' : 'bad');
+        } catch (e) { log('Erreur PushManager natif : ' + e, 'bad'); }
       };
-      refreshSubState();
+      await refreshSubState();
 
       btn.addEventListener('click', async () => {
         btn.disabled = true;
         try {
           await OneSignal.Notifications.requestPermission();
-          refreshSubState();
+          await refreshSubState();
           log('Demande envoyee. Si acceptee, va dans le dashboard OneSignal -> Audience -> Subscriptions pour envoyer un message de test a cet appareil.', 'ok');
         } catch (e) {
           log('Erreur demande permission : ' + e, 'bad');
