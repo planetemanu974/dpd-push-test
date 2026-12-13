@@ -26,7 +26,7 @@
 <body>
 
 <h1>Test Push OneSignal</h1>
-<p style="font-weight:bold; color:#ffd166;">Version page : v4-2026-12-13-1806</p>
+<p style="font-weight:bold; color:#ffd166;">Version page : v5-2026-12-13-1822</p>
 <p>Page de test isolée, indépendante de DispoPasDispo. Objectif unique : vérifier qu'une vraie notification arrive sur cet iPhone, app fermée.</p>
 
 <button id="btn-subscribe">S'abonner aux notifications</button>
@@ -65,11 +65,21 @@
       log('Mode autonome (navigator.standalone, iOS) : ' + (typeof window.navigator.standalone === 'undefined' ? 'non supporte par ce navigateur' : (standaloneIOS ? 'OUI' : 'NON')));
       log('Permission navigateur : ' + Notification.permission);
 
-      const refreshSubState = async () => {
+      // D'apres la doc officielle OneSignal (Web SDK reference) : id/token/onesignalId
+      // sont des proprietes synchrones qui peuvent legitimement etre null si lues
+      // trop tot. La methode documentee est d'ecouter l'evenement 'change', pas de
+      // les relire immediatement. On fait donc : ecoute d'evenement + une lecture
+      // immediate (etiquetee comme pouvant etre vide) + une relecture a +3s.
+      OneSignal.User.PushSubscription.addEventListener('change', (event) => {
+        log('[evenement change] id=' + (event.current.id || 'null') + ' token=' + (event.current.token ? 'present (' + event.current.token.length + ' car.)' : 'null') + ' optedIn=' + event.current.optedIn, event.current.id ? 'ok' : 'bad');
+      });
+
+      const refreshSubState = async (label) => {
         const sub = OneSignal.User.PushSubscription;
+        log('--- lecture (' + label + ') ---');
         log('Abonne (optedIn) : ' + sub.optedIn, sub.optedIn ? 'ok' : 'bad');
-        log('Subscription ID OneSignal : ' + (sub.id || '(absent)'), sub.id ? 'ok' : 'bad');
-        log('Token push (brut) : ' + (sub.token ? sub.token.slice(0, 40) + '...' : '(absent)'), sub.token ? 'ok' : 'bad');
+        log('Subscription ID OneSignal : ' + (sub.id || '(absent, peut etre normal a ce stade)'), sub.id ? 'ok' : 'bad');
+        log('Token push (brut) : ' + (sub.token ? sub.token.slice(0, 40) + '...' : '(absent, peut etre normal a ce stade)'), sub.token ? 'ok' : 'bad');
         try {
           const onesignalId = OneSignal.User.onesignalId;
           log('onesignalId (compte) : ' + (onesignalId || '(absent)'), onesignalId ? 'ok' : 'bad');
@@ -89,13 +99,15 @@
           log('PushManager endpoint (natif navigateur) : ' + (pm ? pm.endpoint.slice(0, 60) + '...' : '(aucun)'), pm ? 'ok' : 'bad');
         } catch (e) { log('Erreur PushManager natif : ' + e, 'bad'); }
       };
-      await refreshSubState();
+      await refreshSubState('immediate, au chargement');
+      setTimeout(() => refreshSubState('apres 3 secondes, au chargement'), 3000);
 
       btn.addEventListener('click', async () => {
         btn.disabled = true;
         try {
           await OneSignal.Notifications.requestPermission();
-          await refreshSubState();
+          await refreshSubState('immediate, apres clic');
+          setTimeout(() => refreshSubState('apres 3 secondes, apres clic'), 3000);
           log('Demande envoyee. Si acceptee, va dans le dashboard OneSignal -> Audience -> Subscriptions pour envoyer un message de test a cet appareil.', 'ok');
         } catch (e) {
           log('Erreur demande permission : ' + e, 'bad');
